@@ -678,6 +678,7 @@ export interface ProjectsTable {
   read_only_folders: string | null;
   context_chars: number | null;
   parent_id: string | null;
+  goal: string | null;
 }
 
 export interface PromptTextsTable {

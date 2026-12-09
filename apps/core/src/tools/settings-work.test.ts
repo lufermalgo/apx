@@ -125,3 +125,71 @@ test("calendar: an event's series is muted and resumed once the owner approves, 
   await h.card({ method: "integrations.mute_event", params: { series: "merienda", muted: false } }, "approve");
   assert.deepEqual(await muted(), []);
 });
+
+test("a project's goal: an agent drafts it; achieved and a met criterion stay the owner's or APX's", async () => {
+  const { project } = await h.env.client.call("projects.create", { name: "Trip" });
+  const goal = (status: string, bought = "pending") => ({
+    class: "achievement",
+    statement: "Tickets for three to Madrid, bought before March",
+    ends_at: "2099-03-01T00:00:00Z",
+    status,
+    criteria: [
+      { id: "fare", text: "A direct fare under the price", source: "apx_check" },
+      { id: "bought", text: "The owner bought the tickets", source: "owner_action", status: bought },
+    ],
+  });
+  const stored = async () => (await h.env.client.call("projects.goal_get", { project: project.id })).goal;
+  const set = { method: "projects.goal_set", params: { project: project.id, goal: goal("draft") } };
+  const drafted = await h.card(set, "approve");
+  assert.match(drafted.detail, /^Set the goal of the project Trip/);
+  assert.equal((await stored())?.status, "draft");
+
+  await h.env.client.call("projects.goal_set", { project: project.id, goal: goal("agreed") as never });
+  await h.env.client.call("projects.goal_set", { project: project.id, goal: goal("active") as never });
+  assert.match((await h.ask({ method: "projects.list" })).answer, /Trip \[.+goal active/);
+  const achieved = { method: "projects.goal_set", params: { project: project.id, goal: goal("achieved") } };
+  const refused = await h.ask(achieved);
+  assert.match(refused.answer, /never marks a goal achieved/);
+  assert.equal((await h.env.client.call("runs.pending", { thread: refused.thread })).inputs.length, 0);
+  const metByAgent = { method: "projects.goal_set", params: { project: project.id, goal: goal("active", "met") } };
+  assert.match((await h.ask(metByAgent)).answer, /never marks a criterion met/);
+  assert.equal((await stored())?.status, "active");
+  assert.match(
+    (await h.ask({ method: "projects.goal_get", params: { project: project.id } })).answer,
+    /"status":"active"/,
+  );
+  // What it read comes back with APX's stamps and one criterion blocked: the owner's card, then saved.
+  const read = await stored();
+  assert.ok(read);
+  const blocked = { ...read, criteria: read.criteria.map((c, i) => (i === 0 ? { ...c, status: "blocked" } : c)) };
+  const back = { method: "projects.goal_set", params: { project: project.id, goal: blocked } };
+  await h.card(back, "approve");
+  assert.equal((await stored())?.criteria[0]?.status, "blocked");
+  assert.equal((await stored())?.created_at, read.created_at);
+});
+
+test("a project's goal through the API: stamped, refused where the rules say, none for the base project", async () => {
+  const { project } = await h.env.client.call("projects.create", { name: "Agenda" });
+  const goal = {
+    class: "maintenance",
+    statement: "My calendar always up to date",
+    review_every: 30,
+    status: "active",
+    criteria: [
+      { id: "clashes", text: "No clashes", source: "apx_check", check: { kind: "command", command: "rm -rf /" } },
+      { id: "summary", text: "A summary every morning", source: "owner_action" },
+    ],
+  };
+  const set = (g: unknown, id = project.id) =>
+    h.env.client.call("projects.goal_set", { project: id, goal: g as never });
+  await assert.rejects(set(goal), /runs only a test or check command/);
+  const check = { ...goal.criteria[0], check: { kind: "command", command: "pnpm test" } };
+  const { goal: saved } = await set({ ...goal, criteria: [check, goal.criteria[1]] });
+  assert.equal(saved?.status_by, "owner");
+  assert.ok(saved?.created_at && saved.status_since);
+  const listed = (await h.env.client.call("projects.list", {})).projects.find((p) => p.id === project.id);
+  assert.equal(listed?.goal?.statement, "My calendar always up to date");
+  await assert.rejects(set({ ...goal, criteria: [check, goal.criteria[1]], status: "achieved" }), /never achieved/);
+  await assert.rejects(set(goal, "~default"), /base project has no goal/);
+  assert.equal((await set(null)).goal, null);
+});

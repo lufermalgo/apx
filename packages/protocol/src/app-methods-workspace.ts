@@ -15,6 +15,8 @@ import {
   Part,
   PendingInput,
   Project,
+  ProjectGoal,
+  ProjectGoalInput,
   ProjectKind,
   Run,
   Thread,
@@ -214,6 +216,33 @@ export const appWorkspaceMethods = {
       z.object({
         project: Project,
       }),
+    effect: true,
+    access: "human",
+  }),
+  /** A project's goal (DECISIONS.md#d-308): what it is for, its criteria and how it goes; null when it has none. */
+  "projects.goal_get": deferMethod({
+    params: () =>
+      z
+        .object({
+          project: Id,
+        })
+        .strict(),
+    result: () => z.object({ goal: ProjectGoal.nullable() }),
+    effect: false,
+  }),
+  /**
+   * Sets or replaces a project's goal (null removes it). APX stamps the dates and who moved it, and refuses a change
+   * domain/goals.ts does not allow; the base project has no goal.
+   */
+  "projects.goal_set": deferMethod({
+    params: () =>
+      z
+        .object({
+          project: Id,
+          goal: ProjectGoalInput.nullable(),
+        })
+        .strict(),
+    result: () => z.object({ goal: ProjectGoal.nullable() }),
     effect: true,
     access: "human",
   }),

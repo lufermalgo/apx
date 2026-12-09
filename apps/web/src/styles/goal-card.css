@@ -1,0 +1,63 @@
+/* The overview's goal card: status, statement, criteria and limits, read-only. */
+.goalcard__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.goalcard__class {
+  font-size: var(--apx-text-xs);
+  color: var(--apx-fg-subtle);
+}
+.goalcard__statement {
+  margin: 0;
+  font-size: var(--apx-text-sm);
+  line-height: 1.5;
+  color: var(--apx-fg);
+}
+.goalcard__note {
+  margin: 0;
+  font-size: var(--apx-text-xs);
+  line-height: 1.5;
+  color: var(--apx-fg-muted);
+}
+.goalcard__sub {
+  margin: 4px 0 0;
+  font-size: var(--apx-text-xs);
+  font-weight: var(--apx-weight-semibold);
+  color: var(--apx-fg-muted);
+}
+.goalcard__criteria,
+.goalcard__limits {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--apx-text-xs);
+  line-height: 1.5;
+  color: var(--apx-fg);
+}
+.goalcard__limits {
+  padding-left: 18px;
+  list-style: disc;
+}
+.goalcard__criterion {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.goalcard__criterion > svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--apx-fg-subtle);
+}
+.goalcard__criterion.is-met > svg {
+  color: var(--apx-brand);
+}
+.goalcard__criterion.is-blocked > svg {
+  color: var(--apx-warning);
+}
+.goalcard__cwhen {
+  color: var(--apx-fg-subtle);
+}

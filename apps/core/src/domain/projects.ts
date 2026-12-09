@@ -1,11 +1,11 @@
-import { Autonomy, BASE_PROJECT_ID, type Project } from "@apx/protocol";
+import { Autonomy, BASE_PROJECT_ID, type Project, ProjectGoal } from "@apx/protocol";
 import type { Selectable } from "kysely";
 import type { ProjectsTable } from "../db/schema.ts";
 import { now, opt, qb, type Sql } from "./sql.ts";
 
 /** `context` is AGENTS.md and `memory` the owner's .apx/memory.md: both go to the agents, never to clients. */
 export type ProjectRecord = Project & { path?: string; context?: string; memory?: string };
-type ProjectWrite = Omit<ProjectRecord, "present" | "agents_md_chars" | "unreadable" | "legacy_folder"> & {
+type ProjectWrite = Omit<ProjectRecord, "present" | "agents_md_chars" | "unreadable" | "legacy_folder" | "goal"> & {
   present?: boolean;
   context_chars?: number;
 };
@@ -26,7 +26,18 @@ const toProject = (r: Selectable<ProjectsTable>): ProjectRecord => ({
   ...autonomyOf(r.autonomy),
   ...foldersOf(r.read_only_folders),
   ...opt("parent", r.parent_id),
+  ...goalOf(r.goal),
 });
+
+/** A stored goal ProjectGoal still reads (DECISIONS.md#d-308); anything else reads as none. */
+function goalOf(v: string | null): { goal?: ProjectGoal } {
+  try {
+    const g = v ? ProjectGoal.safeParse(JSON.parse(v)) : undefined;
+    return g?.success ? { goal: g.data } : {};
+  } catch {
+    return {};
+  }
+}
 
 /** A stored list of folders; anything that is not a list of strings reads as none. */
 function foldersOf(v: string | null): { read_only_folders?: string[] } {
@@ -191,6 +202,15 @@ export function projectsRepo({ one, all, run }: Sql, changed: () => void) {
         qb
           .updateTable("projects")
           .set({ autonomy: autonomy ?? null })
+          .where("id", "=", id),
+      );
+    },
+    /** Its goal, already checked by domain/goals.ts goalChange; undefined removes it. */
+    setGoal(id: string, goal: ProjectGoal | undefined): void {
+      write(
+        qb
+          .updateTable("projects")
+          .set({ goal: goal ? JSON.stringify(goal) : null })
           .where("id", "=", id),
       );
     },

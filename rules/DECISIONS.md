@@ -7365,3 +7365,39 @@ Rejected: keeping per-language lists (they grow with every owner's language and 
 translating the query with a model call (a round trip on every search, when the model writing it can do it for free).
 
 Docs impact: updated rules/PROMPT_SIZE.md; none in apps/docs, which do not describe how tool_search ranks.
+
+<a id="d-308"></a>
+## D-308 — 2026-12-08 — A project's goal is a contract kept by APX; only the owner or a fact APX checks says it is achieved
+
+A project had nowhere to keep what it is for. The goal lived in chat text and agents' prompts, so nothing in code could
+tell whether it was met, overdue or stuck, the owner kept asking how it went, and the only "done" was an agent closing
+its own task.
+
+- **The datum** (`ProjectGoal`, `packages/protocol/src/domain-projects.ts`): an `achievement` ends by `ends_at`; a
+  `maintenance` goal is a rule kept for good and reviewed with the owner every `review_every` days. The statement and
+  its why in the owner's words, 2 to 5 criteria, phases in order and inside the goal, limits (what is never done
+  without the owner), the routines it owns, and a status: draft, agreed, active, at_risk, achieved, expired, paused,
+  abandoned. A criterion is `apx_check` (APX checks a fact: a test or check command, a date) or `owner_action`
+  (something the owner does; APX asks them). "An agent closed a task" is never a check.
+- **Kept by APX** in one JSON column `projects.goal`, never in the folder, like autonomy; clients get it with the
+  project. `projects.goal_get` reads it; `projects.goal_set` is the owner's.
+- **Who changes what** (`apps/core/src/domain/goals.ts`, by actor `owner`, `apx` or `agent`): an agent drafts and
+  adjusts a draft, flags an active goal at risk and marks a criterion blocked. It never agrees, pauses, ends, abandons
+  or achieves a goal, never marks a criterion met and never changes a goal once agreed. APX itself marks it achieved
+  only with every criterion met, and an `owner_action` criterion only the owner marks met. A maintenance goal is never
+  achieved, by anyone: it is reviewed. A goal expires only past its end. APX stamps when and by whom it moved and each
+  criterion was met; a caller's stamps are ignored. `commitment_settle` tells the model "Never decide it yourself";
+  this says it in code, before the owner's card is shown (`apx_settings` `projects.goal_set` refuses with the
+  reason). A change past the draft always asks on the owner's card.
+- **"Blocked"** is not a goal status: a criterion is `blocked` and the goal reads `at_risk` with a plain note.
+- **Seen without asking**: the project's overview shows the goal first, read-only: status, statement, phase now, end
+  or next review, each criterion and the limits.
+- Nothing reads the goal yet: kickoff, the controller that ends phases and routines, verification and the drift check
+  come after, each on this datum.
+
+Rejected: a notification preference and a budget in the goal (the owner is interrupted only by relevant questions,
+and APX's limits already cap spending; running out of a limit never counts as achieved); a `goals` table with history
+(one goal per project is enough until there is a reason to keep old ones); a `blocked` status (it would repeat the
+criterion's state); the controller's own state (cooldowns, wakes) in the contract (it is bookkeeping, kept apart).
+
+Docs impact: none in apps/docs, which do not describe project settings; rules/DECISIONS.md only.

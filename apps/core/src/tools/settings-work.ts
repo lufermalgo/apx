@@ -1,9 +1,10 @@
 // apx_settings, where the work happens and what it draws on: projects, memory, skills, MCP servers and extensions on
 // or off, media services and widgets. A project's autonomy and read-only folders and memory's model stay the owner's
 // (DECISIONS.md#d-060). An MCP server names its keys as secret://NAME, never their value (DECISIONS.md#d-141).
-import { BASE_PROJECT_ID, DiscoveryAdd } from "@apx/protocol";
+import { BASE_PROJECT_ID, DiscoveryAdd, ProjectGoalInput } from "@apx/protocol";
 import { activityReviewHistory } from "../domain/activity-review-runs.ts";
 import { discoveryState } from "../domain/discovery-state.ts";
+import { goalChange } from "../domain/goals.ts";
 import { memorySettings } from "../domain/memory-settings.ts";
 import { panelMode } from "../domain/panel-mode.ts";
 import { keyLike } from "../log.ts";
@@ -76,6 +77,7 @@ export const WORK: Readonly<Record<string, Setting>> = {
             p.present ? "" : "folder away",
             p.legacy_folder ? "agents still in .apc/: its move failed, the owner retries it" : "",
             p.parent ? `subproject of ${p.parent === BASE_PROJECT_ID ? "the base project" : p.parent}` : "",
+            p.goal ? `goal ${p.goal.status}` : "",
           ];
           return `- ${inlineName(p.name)} [${p.id}] (${bits.filter(Boolean).join(", ")})${p.description ? `: ${p.description.slice(0, 160)}` : ""}`;
         })
@@ -108,6 +110,31 @@ export const WORK: Readonly<Record<string, Setting>> = {
       return (
         cur && { project: cur.id, name: cur.name, description: cur.description, kind: cur.kind, parent: cur.parent }
       );
+    },
+  },
+  "projects.goal_get": {
+    does: "a project's goal: what it is for, its criteria and how it goes (project)",
+    read: (p, { store }) => {
+      const goal = store.projects.get(str(p.project))?.goal;
+      return goal ? JSON.stringify(goal) : `${projectName(store, p.project)} has no goal yet.`;
+    },
+  },
+  "projects.goal_set": {
+    does: "draft or adjust a project's goal with the owner (project, goal: class achievement with ends_at or maintenance with review_every days, statement and why in the owner's words, 2-5 criteria {id, text, source apx_check|owner_action, status}, phases, limits, status draft). The owner agrees it; only the owner or APX marks it achieved or a criterion met",
+    says: (p, { store }) => `Set the goal of ${projectName(store, p.project)}`,
+    named: ["project"],
+    // An agent drafts; agreeing, ending and achieving stay the owner's or APX's (DECISIONS.md#d-308).
+    refuse: (p, { store }) => {
+      const next = p.goal === null ? undefined : ProjectGoalInput.safeParse(p.goal);
+      if (next && !next.success) return undefined;
+      const r = goalChange(store.projects.get(str(p.project))?.goal, next?.data, "agent", new Date());
+      return "refused" in r ? r.refused : undefined;
+    },
+    now: (p, { store }) => ({ project: p.project, goal: store.projects.get(str(p.project))?.goal ?? null }),
+    asks: (p, { store }) => {
+      const before = store.projects.get(str(p.project))?.goal;
+      const next = (p.goal ?? undefined) as { status?: unknown } | undefined;
+      return (!before || before.status === "draft") && next?.status === "draft" ? "untrusted" : "card";
     },
   },
   "projects.update_base": {

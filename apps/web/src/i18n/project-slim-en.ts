@@ -1,4 +1,4 @@
-// A project's side column (its subprojects and agents), its empty tabs, the artifacts gallery and the memory list.
+// A project's side column (its goal, subprojects and agents), its empty tabs, the artifacts gallery and the memory list.
 export const enProjectSlim = {
   "projside.label": "Subprojects and agents",
   "projside.openSub": "Open {name}",
@@ -8,4 +8,24 @@ export const enProjectSlim = {
   "artifacts.openItem": "Open {title} beside the list",
   "artifacts.byYou": "You",
   "memory.kindLabel": "Memory",
+  "goal.title": "Goal",
+  "goal.class.achievement": "Achievement",
+  "goal.class.maintenance": "Upkeep",
+  "goal.status.draft": "Draft",
+  "goal.status.agreed": "Agreed",
+  "goal.status.active": "On track",
+  "goal.status.at_risk": "At risk",
+  "goal.status.achieved": "Achieved",
+  "goal.status.expired": "Past its date",
+  "goal.status.paused": "Paused",
+  "goal.status.abandoned": "Dropped",
+  "goal.phase": "Now: {name}, until {until}",
+  "goal.ends": "Ends {at}",
+  "goal.review": "Next review with you {at}",
+  "goal.criteria": "Done when ({met} of {total})",
+  "goal.criterion.met": "Met",
+  "goal.criterion.blocked": "Blocked",
+  "goal.criterion.pending": "Pending",
+  "goal.yours": "you confirm it",
+  "goal.limits": "Never without you",
 } as const;

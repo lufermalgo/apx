@@ -1596,4 +1596,6 @@ export const MIGRATIONS: readonly string[] = [
   `CREATE INDEX jobs_thread ON jobs(thread_id, started_at);`,
   // A message's sends, newest first: each delivery asks which is its last. See HISTORY.md#store-read-audit
   `CREATE INDEX outbox_message ON outbox(message_id, created_at, id) WHERE message_id IS NOT NULL;`,
+  // A project's goal (DECISIONS.md#d-308): a contract kept by APX, never in the folder. JSON, read through ProjectGoal.
+  `ALTER TABLE projects ADD COLUMN goal TEXT;`,
 ];

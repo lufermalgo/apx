@@ -9,18 +9,20 @@ import { AgentFolderCard } from "./AgentFolderCard.tsx";
 import { AgentsCard, RecentChatsCard, WaitingCard } from "./OverviewCards.tsx";
 import { OverviewStats, useWaiting } from "./OverviewStats.tsx";
 import { ProjectBoard } from "./ProjectBoard.tsx";
+import { ProjectGoalCard } from "./ProjectGoalCard.tsx";
 import { ProjectHelper } from "./ProjectHelper.tsx";
 import { SubprojectsBlock } from "./SubprojectsBlock.tsx";
 
 /**
- * Overview: the project's numbers and its widgets in the wide column; beside them, always in the same order, what to
- * review with an agent, what waits for the owner, the latest chats, the agents and the subprojects. All real data.
+ * Overview: the project's numbers and its widgets in the wide column; beside them, always in the same order, its goal
+ * and how it goes, what to review with an agent, what waits for the owner, the latest chats, the agents and the subprojects. All real data.
  */
 export function ProjectOverview({ project }: { project: ProjectEntry }) {
   const t = useT();
   const threads = useData((s) => s.threads);
   const surfaces = useData((s) => s.surfaces);
   const pid = project.id;
+  const goal = useData((s) => s.projects.find((p) => p.id === pid)?.goal);
   const chats = useMemo(
     () =>
       Object.values(threads)
@@ -43,6 +45,7 @@ export function ProjectOverview({ project }: { project: ProjectEntry }) {
         <ProjectBoard projectId={pid} />
       </div>
       <aside className="overview__side" aria-label={t("overview.summary")}>
+        {goal && <ProjectGoalCard goal={goal} />}
         <AgentFolderCard project={project} />
         {!project.isDefault && <ProjectHelper key={pid} project={pid} />}
         <WaitingCard waiting={waiting} pid={pid} />

@@ -13,12 +13,14 @@ import { readOrganization, writeOrganization } from "../apc/org.ts";
 import type { ApcSync } from "../apc/sync.ts";
 import { writeProjectMeta } from "../apc/write.ts";
 import { artifactDir } from "../domain/artifact-memory.ts";
+import { goalChange } from "../domain/goals.ts";
 import { ownerIdentity, saveOwnerIdentity } from "../domain/owner.ts";
 import { ownerAgentOf } from "../domain/owner-work.ts";
 import { inheritsFrom, parentProblem, publicProject } from "../domain/projects.ts";
 import type { EngineIds } from "../domain/refs.ts";
 import type { Store } from "../domain/store.ts";
 import { summary } from "../domain/surfaces.ts";
+import { verificationCommand } from "../engine/progress.ts";
 import { usagePreferences } from "../engine-usage/preferences.ts";
 import { badRequest, conflict, errorMessage, notFound } from "../errors.ts";
 import { acpAgents, acpEngine } from "../harness/acp/agents.ts";
@@ -273,6 +275,18 @@ export function appHandlers(deps: {
       const project = store.projects.get(r.project);
       if (!project) throw notFound(`project ${r.project}`);
       return { project: publicProject(project), agents: r.agents };
+    },
+    "projects.goal_get": ({ project }) => ({ goal: store.projects.get(project)?.goal ?? null }),
+    "projects.goal_set": ({ project: id, goal }) => {
+      if (id === BASE_PROJECT_ID) throw badRequest("the base project has no goal yet");
+      const project = store.projects.get(id);
+      if (!project) throw notFound(`project ${id}`);
+      const command = goal?.criteria.find((c) => c.check?.kind === "command" && !verificationCommand(c.check.command));
+      if (command) throw badRequest(`"${command.text}": APX runs only a test or check command (pnpm test, pytest…)`);
+      const r = goalChange(project.goal, goal ?? undefined, "owner", new Date());
+      if ("refused" in r) throw badRequest(r.refused);
+      store.projects.setGoal(id, r.goal);
+      return { goal: r.goal ?? null };
     },
     "projects.update": ({ project: id, name, description, kind, autonomy, read_only_folders, parent }) => {
       const project = store.projects.get(id);
